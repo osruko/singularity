@@ -7,33 +7,31 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+
+      runtimeLibs = with pkgs; [
+        libGL
+        egl-wayland
+        libX11
+        libXcursor
+        libXi
+        libXrandr
+        wayland
+        libxkbcommon
+      ];
     in {
       devShells.${system}.default = pkgs.mkShell {
         nativeBuildInputs = with pkgs; [
           pkg-config
           cargo
           rustc
+          ffmpeg
         ];
 
-        buildInputs = with pkgs; [
-          libGL
-          libX11
-          libXcursor
-          libXi
-          libXrandr
-          wayland
-          libxkbcommon
-        ];
+        buildInputs = runtimeLibs;
 
-        LD_LIBRARY_PATH = with pkgs; lib.makeLibraryPath [
-          libGL
-          libX11
-          libXcursor
-          libXi
-          libXrandr
-          wayland
-          libxkbcommon
-        ];
+        shellHook = ''
+          export LD_LIBRARY_PATH="/run/opengl-driver/lib:${pkgs.lib.makeLibraryPath runtimeLibs}:''${LD_LIBRARY_PATH:-}"
+        '';
       };
     };
 }
